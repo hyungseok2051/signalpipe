@@ -1,0 +1,53 @@
+# Render blueprint for SignalPipe - 100% free tier.
+#
+# One Docker web service on Render Free ($0, no credit card), SQLite stored on
+# the container's ephemeral disk (/tmp). On every cold start the app seeds the
+# demo watchlist and runs one ingest pass in the background, so the site is
+# never empty without a paid database or a paid cron job.
+#
+# Deploy: push this repo, then in Render choose "New > Blueprint" and point at
+# render.yaml. A manual "New > Web Service" with the Free plan works the same.
+services:
+  - type: web
+    name: signalpipe
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: SIGNALPIPE_ENV
+        value: production
+      # Ephemeral SQLite - Render Free has no persistent disk.
+      - key: SIGNALPIPE_DATABASE_URL
+        value: sqlite:////tmp/signalpipe.db
+      # Public service URL (used for sitemap, Slack links, canonical tags).
+      - key: SIGNALPIPE_BASE_URL
+        value: https://signalpipe.onrender.com
+      # SEC EDGAR requires an identifiable contact in the User-Agent.
+      - key: SIGNALPIPE_SEC_USER_AGENT
+        value: SignalPipe/1.0 (hyungseok2051@users.noreply.github.com)
+      # Rebuild the demo data on a cold start.
+      - key: SIGNALPIPE_AUTO_INGEST
+        value: "1"
+      - key: SIGNALPIPE_AUTO_INGEST_DAYS
+        value: "7"
+      # Polar.sh checkout links (Fluorite Dev org).
+      - key: SIGNALPIPE_POLAR_LAUNCH_URL
+        value: https://buy.polar.sh/polar_cl_tKet187faabghkZnENPihbFnnXKf4OVSPrMO72dmbcA
+      - key: SIGNALPIPE_POLAR_GROWTH_URL
+        value: https://buy.polar.sh/polar_cl_zIan1pT5AaiNKHRXCmwveDktPYnY4pwWfM1fK1cJZjV
+      - key: SIGNALPIPE_POLAR_SCALE_URL
+        value: https://buy.polar.sh/polar_cl_KJjUpgGaP4W6c8yfL32sog0v1vddKk894KvYj2HP3qb
+      # Optional integrations: leave empty until needed.
+      - key: SIGNALPIPE_GITHUB_TOKEN
+        sync: false
+      - key: SIGNALPIPE_SLACK_WEBHOOK_URL
+        sync: false
+      - key: SIGNALPIPE_GENERIC_WEBHOOK_URL
+        sync: false
+      - key: SIGNALPIPE_WEBHOOK_SECRET
+        sync: false
+      - key: SIGNALPIPE_API_KEY
+        generateValue: true
