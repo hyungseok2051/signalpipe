@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>100% official APIs · zero scraping</span>
+      <h1>Know who is buying<br><span class="accent">before they post the job ad.</span></h1>
+      <p class="lede">
+        SignalPipe watches SEC filings, federal awards, GitHub releases, global news and new regulations,
+        then scores every event against your ICP and writes the <strong>Why-Now brief</strong> your rep opens first.
+        Delivered to Slack every morning.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/dashboard">See today's signals</a>
+        <a class="btn btn-ghost" href="/free/sec-8k-tracker">Try a free tool</a>
+      </div>
+      <p class="hero-note">No credit card for the free tools · $59/mo to put the feed in Slack</p>
+    </div>
+
+    <div>
+      {% if top_signal %}
+      <div class="signal-card" style="box-shadow:var(--shadow)">
+        <div class="signal-top">
+          <div>
+            <div class="signal-company">{{ top_signal.company_name_raw or 'Tracked account' }}</div>
+            <p class="signal-title">{{ top_signal.title | short(120) }}</p>
+          </div>
+          <span class="score-chip {% if top_signal.grade in ['A+','A'] %}a{% elif top_signal.grade == 'B' %}b{% elif top_signal.grade == 'C' %}c{% else %}d{% endif %}">
+            {{ top_signal.grade }} · {{ '%.0f' % top_signal.score }}
+          </span>
+        </div>
+        <div class="signal-meta">
+          <span class="tag tag-accent">{{ signal_labels.get(top_signal.signal_type, top_signal.signal_type) }}</span>
+          <span>{{ source_labels.get(top_signal.source, top_signal.source) }}</span>
+          <span>{{ top_signal.published_at | time_ago }}</span>
+          {% if top_signal.value_usd %}<span class="mono">{{ top_signal.value_usd | money }}</span>{% endif %}
+        </div>
+        {% if top_signal.why_now %}
+        <hr class="sep">
+        <div class="brief small">{{ top_signal.why_now | brief_html }}</div>
+        {% endif %}
+        <div style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="/signals/{{ top_signal.id }}">Open full brief →</a></div>
+      </div>
+      {% else %}
+      <div class="signal-card" style="box-shadow:var(--shadow)">
+        <div class="signal-top">
+          <div>
+            <div class="signal-company">Example · Northwind Robotics</div>
+            <p class="signal-title">Northwind Robotics filed 8-K - Completed acquisition or disposition</p>
+          </div>
+          <span class="score-chip a">A · 87</span>
+        </div>
+        <div class="signal-meta">
+          <span class="tag tag-accent">M&amp;A / Acquisition</span><span>SEC EDGAR</span><span>2h ago</span>
+        </div>
+        <hr class="sep">
+        <div class="brief small">
+          <h4>Why now</h4>
+          <ul>
+            <li>Closed an acquisition disclosed in an 8-K Item 2.01 - integration work starts with duplicate systems, not org charts.</li>
+            <li>Mid-market industrial buyer inside your ICP; likely pain is integration backlog and key-person risk.</li>
+            <li>Opening line: "Saw Northwind just closed the deal - the first 90 days are usually spent untangling two tool stacks."</li>
+          </ul>
+        </div>
+        <div style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="/dashboard">Run the live pipeline →</a></div>
+      </div>
+      {% endif %}
+      <div class="badge-row" style="margin-top:14px">
+        <span class="tag">SEC EDGAR</span>
+        <span class="tag">USAspending.gov</span>
+        <span class="tag">GitHub Events</span>
+        <span class="tag">GDELT</span>
+        <span class="tag">Federal Register</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" style="padding: 10px 0 20px">
+  <div class="stats-strip">
+    <div class="stat"><div class="label">Signals · 30 days</div><div class="value">{{ stats.total_30d }}<small> scored</small></div></div>
+    <div class="stat"><div class="label">Accounts tracked</div><div class="value">{{ stats.companies_30d }}</div></div>
+    <div class="stat"><div class="label">High intent (≥70)</div><div class="value">{{ stats.high_intent }}</div></div>
+    <div class="stat"><div class="label">Official sources</div><div class="value">{{ stats.sources }}<small> live</small></div></div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Three steps from public data to a booked meeting</h2>
+      <p>No scraped contact lists, no guessed emails. You sell on timing: the event happened in public, in the last 7 days, to an account that matches your ICP.</p>
+    </div>
+    <div class="grid-3" style="counter-reset: step">
+      <div class="step card">
+        <h3>Ingest the official record</h3>
+        <p>EDGAR full-text search, USAspending award API, GitHub public events, GDELT DOC 2.0 and the Federal Register API. Bounded timeouts, retries, per-source throttles, dedupe.</p>
+      </div>
+      <div class="step card">
+        <h3>Resolve &amp; score the account</h3>
+        <p>Every raw name resolves to one company (CIK / ticker / alias / fuzzy), then a 0-100 score blends signal strength, recency, ICP fit, corroboration and deal value.</p>
+      </div>
+      <div class="step card">
+        <h3>Deliver the Why-Now brief</h3>
+        <p>Slack webhook, signed generic webhook, or JSON/CSV export. Each signal carries the event, the likely pain, the angle and one opening line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Free tools, no signup</h2>
+      <p>Both run on the same live connectors as the paid product. They exist because buyers search "SEC 8-K search by keyword" and "federal award alerts" every day.</p>
+    </div>
+    <div class="grid-2">
+      {% for tool in free_tools %}
+      <a class="card card-hover" href="{{ tool.href }}">
+        <span class="tag tag-accent">{{ tool.tag }}</span>
+        <h3 style="margin:12px 0 6px">{{ tool.title }}</h3>
+        <p class="muted" style="margin:0 0 14px">{{ tool.desc }}</p>
+        <span class="small" style="color:var(--accent)">Open tool →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Where the signals come from</h2>
+      <p>Every source is a documented public API with published terms. Nothing is scraped, nothing is behind a login, and every signal links back to the original record.</p>
+    </div>
+    <div class="grid-4">
+      <div class="source-chip"><strong>SEC EDGAR</strong><span>8-K · S-1 · 10-K full-text</span></div>
+      <div class="source-chip"><strong>USAspending.gov</strong><span>New contract awards</span></div>
+      <div class="source-chip"><strong>GitHub</strong><span>Public org events</span></div>
+      <div class="source-chip"><strong>GDELT</strong><span>Global news coverage</span></div>
+      <div class="source-chip"><strong>Federal Register</strong><span>Rules &amp; notices</span></div>
+      <div class="source-chip"><strong>Entity resolution</strong><span>CIK / ticker / alias map</span></div>
+      <div class="source-chip"><strong>Dedupe</strong><span>Cross-source fingerprints</span></div>
+      <div class="source-chip"><strong>Delivery</strong><span>Slack · webhook · CSV</span></div>
+    </div>
+    <p style="margin-top:22px"><a class="btn btn-ghost btn-sm" href="/sources">Read the provenance page →</a></p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2 style="margin:0 0 6px;font-size:24px;letter-spacing:-.02em">Put the feed where your team already works</h2>
+        <p class="muted" style="margin:0">Launch is $59/mo · Growth $149/mo · Scale $399/mo. Cancel any time, checkout via Polar.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/pricing">See pricing</a>
+        <a class="btn btn-ghost" href="/dashboard">Open the dashboard</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Questions buyers actually ask</h2></div>
+    <div class="card">
+      <h3 style="margin-top:0">Is this legal?</h3>
+      <p class="muted">Yes. SignalPipe only calls official public APIs - the SEC's own full-text search endpoint, USAspending.gov, GitHub's REST API, GDELT's DOC 2.0 API and the Federal Register API. There is no scraping of private pages, no login bypass and no personal data processing.</p>
+      <hr class="sep">
+      <h3>How is the 0-100 score built?</h3>
+      <p class="muted">Signal strength (32%), recency with a 7-day half-life (22%), ICP fit on industry/size/geography (20%), corroboration across independent sources (14%) and deal value on a log scale (12%). Every signal stores its own breakdown.</p>
+      <hr class="sep">
+      <h3>Do I need my own API keys?</h3>
+      <p class="muted">No. All five sources are free and keyless. An optional GitHub token simply raises the rate limit; a custom User-Agent is used for EDGAR as the SEC requires.</p>
+      <hr class="sep">
+      <h3>What does the Why-Now brief contain?</h3>
+      <p class="muted">What happened with the date and source, why it matters for your ICP, the likely operational pain, a suggested angle, and one opening line. A BYO-LLM prompt scaffold is included for teams that want to rewrite it in their voice.</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Is SignalPipe legal?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. SignalPipe only uses official public APIs: SEC EDGAR full-text search, USAspending.gov, GitHub REST, GDELT DOC 2.0 and the Federal Register API. No scraping, no login bypass, no personal data."}},
+    {"@type": "Question", "name": "How is the buying intent score calculated?", "acceptedAnswer": {"@type": "Answer", "text": "A 0-100 blend of signal strength, recency, ICP fit, cross-source corroboration and deal value. The full breakdown is stored with every signal."}},
+    {"@type": "Question", "name": "Do I need API keys?", "acceptedAnswer": {"@type": "Answer", "text": "No. All five sources are public and keyless. A GitHub token is optional and only raises the rate limit."}},
+    {"@type": "Question", "name": "How are signals delivered?", "acceptedAnswer": {"@type": "Answer", "text": "Slack Incoming Webhook digests, HMAC-signed generic webhooks, and JSON/CSV export. A scheduled runner posts them on your cadence."}}
+  ]
+}
+</script>
+{% endblock %}

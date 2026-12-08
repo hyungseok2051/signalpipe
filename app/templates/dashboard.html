@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Signal feed - {{ settings.app_name }}{% endblock %}
+{% block description %}Live scored buying-intent signals from SEC EDGAR, USAspending, GitHub, GDELT and the Federal Register.{% endblock %}
+{% block content %}
+<div class="wrap app-shell">
+  <aside class="side">
+    <div>
+      <h4>Feed</h4>
+      <nav class="side-nav">
+        <a href="/dashboard" class="{% if not filters.type %}active{% endif %}">
+          <span>All signals</span><span class="count">{{ total }}</span>
+        </a>
+        {% for t, label, c in type_options[:10] %}
+        <a href="/dashboard?type={{ t }}&days={{ filters.days }}" class="{% if filters.type == t %}active{% endif %}">
+          <span>{{ label }}</span><span class="count">{{ c }}</span>
+        </a>
+        {% endfor %}
+      </nav>
+    </div>
+    <div>
+      <h4>ICP watchlist</h4>
+      <nav class="side-nav">
+        {% for row in watchlist[:8] %}
+        <a href="/dashboard?company={{ row.item.company.name | urlencode }}">
+          <span>{{ row.item.company.name | short(20) }}</span><span class="count">{{ row.top | int if row.top else 0 }}</span>
+        </a>
+        {% else %}
+        <span class="small faint" style="padding:6px 11px">No companies yet. <a href="/watchlist">Add one →</a></span>
+        {% endfor %}
+      </nav>
+    </div>
+    <div>
+      <h4>Delivery</h4>
+      <div class="small faint" style="padding:0 11px">
+        <div>Slack: {% if settings.slack_webhook_url %}configured{% else %}not set{% endif %}</div>
+        <div>Webhook: {% if settings.generic_webhook_url %}configured{% else %}not set{% endif %}</div>
+        <div style="margin-top:8px"><a href="/api/export?format=csv">Export CSV ↓</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="page-head">
+      <div>
+        <h1>Signal feed</h1>
+        <p>
+          {% if stats.last_run %}
+            Last run {{ stats.last_run.started_at | time_ago }} · {{ stats.last_run.new_signals }} new
+            {% if stats.last_run.status != 'ok' %}<span class="tag" style="margin-left:8px">{{ stats.last_run.status }}</span>{% endif %}
+          {% else %}
+            No ingest run yet - run <code class="mono">python run_signals.py ingest</code> to populate live data.
+          {% endif %}
+        </p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-ghost btn-sm" href="/watchlist">Manage watchlist</a>
+        <a class="btn btn-primary btn-sm" href="/api/export?format=json">Export JSON</a>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">In view</div><div class="value">{{ total }}</div></div>
+      <div class="kpi"><div class="label">High intent ≥70</div><div class="value">{{ stats.high_intent }}</div></div>
+      <div class="kpi"><div class="label">Accounts</div><div class="value">{{ stats.companies_30d }}</div></div>
+      <div class="kpi"><div class="label">Sources live</div><div class="value">{{ stats.sources }}</div></div>
+    </div>
+
+    <form class="filters" method="get" action="/dashboard">
+      <div class="field">
+        <label for="q">Search</label>
+        <input id="q" type="search" name="q" value="{{ filters.q }}" placeholder="company, keyword, filing…" style="width:240px">
+      </div>
+      <div class="field">
+        <label for="type">Signal type</label>
+        <select id="type" name="type" data-autosubmit>
+          <option value="">All types</option>
+          {% for t, label, c in type_options %}
+          <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ label }} ({{ c }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="grade">Grade</label>
+        <select id="grade" name="grade" data-autosubmit>
+          <option value="">Any</option>
+          {% for g in ['A+','A','B','C','D'] %}
+          <option value="{{ g }}" {% if filters.grade == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="min_score">Min score</label>
+        <input id="min_score" type="number" name="min_score" value="{{ filters.min_score | int }}" min="0" max="100" step="5" style="width:90px">
+      </div>
+      <div class="field">
+        <label for="days">Window</label>
+        <select id="days" name="days" data-autosubmit>
+          {% for d in [1, 7, 30, 90, 365] %}
+          <option value="{{ d }}" {% if filters.days == d %}selected{% endif %}>{{ d }}d</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="sort">Sort</label>
+        <select id="sort" name="sort" data-autosubmit>
+          <option value="score" {% if filters.sort == 'score' %}selected{% endif %}>Score</option>
+          <option value="date" {% if filters.sort == 'date' %}selected{% endif %}>Newest</option>
+        </select>
+      </div>
+      <div class="field"><label>&nbsp;</label><button class="btn btn-primary btn-sm" type="submit">Apply</button></div>
+      {% if filters.q or filters.type or filters.grade or filters.min_score or filters.company %}
+      <div class="field"><label>&nbsp;</label><a class="btn btn-ghost btn-sm" href="/dashboard">Reset</a></div>
+      {% endif %}
+    </form>
+
+    {% if signals %}
+    <div class="panel">
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:82px">Score</th>
+              <th>Company</th>
+              <th>Signal</th>
+              <th class="right nowrap">Value</th>
+              <th class="nowrap">Published</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in signals %}
+            <tr>
+              <td>
+                <span class="score-chip {% if s.grade in ['A+','A'] %}a{% elif s.grade == 'B' %}b{% elif s.grade == 'C' %}c{% else %}d{% endif %}">{{ '%.0f' % s.score }}</span>
+                <div class="cell-sub" style="margin-top:4px">{{ s.grade }}</div>
+              </td>
+              <td>
+                <div class="cell-company">{{ s.company_name_raw or 'Untracked' }}</div>
+                <div class="cell-sub">
+                  {% if s.company and s.company.ticker %}{{ s.company.ticker }} · {% endif %}
+                  {{ s.industry or 'industry n/a' }}
+                </div>
+              </td>
+              <td>
+                <a class="cell-title" href="/signals/{{ s.id }}" style="color:var(--text)">{{ s.title | short(150) }}</a>
+                <div class="signal-meta" style="margin-top:6px">
+                  <span class="tag">{{ signal_labels.get(s.signal_type, s.signal_type) }}</span>
+                  <span>{{ source_labels.get(s.source, s.source) }}</span>
+                  {% if s.delivered %}<span class="tag tag-accent">delivered</span>{% endif %}
+                </div>
+              </td>
+              <td class="right num nowrap">{% if s.value_usd %}{{ s.value_usd | money }}{% else %}<span class="faint">-</span>{% endif %}</td>
+              <td class="nowrap small muted">{{ s.published_at | time_ago }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="pagination">
+      {% if page_num > 1 %}<a href="{{ request.url.include_query_params(page=page_num-1) }}">← Prev</a>{% endif %}
+      <span class="current">{{ page_num }}</span>
+      <span class="faint">of {{ pages }}</span>
+      {% if page_num < pages %}<a href="{{ request.url.include_query_params(page=page_num+1) }}">Next →</a>{% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="panel"><div class="empty">
+      <h3>No signals in this window</h3>
+      <p>Run the pipeline to pull from the five official sources:</p>
+      <p><code>python run_signals.py ingest</code></p>
+      <p class="small faint">Or widen the window to 90 days.</p>
+      <a class="btn btn-ghost btn-sm" href="/dashboard?days=90">Try 90 days</a>
+    </div></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

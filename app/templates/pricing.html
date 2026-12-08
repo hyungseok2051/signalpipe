@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Pricing - SignalPipe | $59 / $149 / $399 per month{% endblock %}
+{% block description %}SignalPipe pricing: Launch $59/mo, Growth $149/mo, Scale $399/mo. Official-API buying intent signals, Slack delivery, Why-Now briefs. Checkout via Polar.sh.{% endblock %}
+{% block content %}
+
+<section class="block">
+  <div class="wrap">
+    <div class="section-head" style="max-width:760px">
+      <span class="eyebrow"><span class="dot"></span>Simple pricing · cancel anytime</span>
+      <h1 style="font-size:clamp(30px,3.6vw,44px)">The feed costs less than one hour of a researcher</h1>
+      <p>Every plan includes all five official data sources, the scoring engine and Why-Now briefs. You are paying for delivery cadence, coverage and API access - not for scraped data.</p>
+    </div>
+
+    <div class="pricing-grid">
+      {% for plan in plans %}
+      <div class="plan {% if plan.highlight %}highlight{% endif %}">
+        <h3>{{ plan.name }}</h3>
+        <div class="price">${{ plan.price }}<small> /mo</small></div>
+        <p class="tagline">{{ plan.tagline }}</p>
+        <ul>
+          {% for feature in plan.features %}<li>{{ feature }}</li>{% endfor %}
+        </ul>
+        <a class="btn {% if plan.highlight %}btn-primary{% else %}btn-ghost{% endif %} btn-block" href="/checkout/{{ plan.id }}">
+          {{ plan.cta }}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="checkout-note">Checkout is handled by Polar.sh (merchant of record). Prices in USD, taxes handled at checkout.</p>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap">
+    <div class="section-head"><h2>What each plan actually changes</h2><p>The signal engine is identical. Plans differ in coverage, routing and access.</p></div>
+    <div class="panel">
+      <div class="panel-body" style="padding:0">
+        <table class="data">
+          <thead>
+            <tr><th>Capability</th><th>Launch · $59</th><th>Growth · $149</th><th>Scale · $399</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ICP watchlists</td><td>5</td><td>50</td><td>Unlimited</td></tr>
+            <tr><td>Refresh cadence</td><td>Daily digest</td><td>Every 15 minutes</td><td>Every 15 minutes + priority</td></tr>
+            <tr><td>Sources</td><td>All 5 official APIs</td><td>All 5 official APIs</td><td>All 5 + custom source onboarding</td></tr>
+            <tr><td>Why-Now briefs</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Slack Incoming Webhook</td><td>✓</td><td>✓</td><td>✓ (white-label)</td></tr>
+            <tr><td>Generic webhook (HMAC)</td><td>-</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Score-threshold routing</td><td>-</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Custom ICP weights</td><td>-</td><td>✓</td><td>✓</td></tr>
+            <tr><td>JSON / CSV export</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>REST API access</td><td>-</td><td>-</td><td>✓</td></tr>
+            <tr><td>Seats</td><td>1</td><td>5</td><td>Unlimited</td></tr>
+            <tr><td>Support</td><td>Email</td><td>Priority email</td><td>Slack Connect</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small faint" style="margin-top:14px">Checkout links are wired to Polar.sh per plan (<code class="mono">SIGNALPIPE_POLAR_LAUNCH_URL</code>, <code class="mono">GROWTH</code>, <code class="mono">SCALE</code>). Replace the placeholders with your live product links before launch.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Pricing FAQ</h2></div>
+    <div class="card">
+      <h3 style="margin-top:0">Why is it this cheap?</h3>
+      <p class="muted">Because the data is free. The value is in the entity resolution, the scoring and the brief - not in buying a data licence. That keeps marginal cost near zero and the price honest.</p>
+      <hr class="sep">
+      <h3>Is there a free tier?</h3>
+      <p class="muted">The two free tools are permanent and unmetered: <a href="/free/sec-8k-tracker">SEC 8-K Tracker</a> and <a href="/free/federal-award-alerts">Federal Award Alerts</a>. The dashboard is open during the launch sprint so you can judge signal quality before paying.</p>
+      <hr class="sep">
+      <h3>Can I pay in KRW or by card?</h3>
+      <p class="muted">Polar.sh is the merchant of record and handles cards plus local payment methods. Taxes are calculated at checkout.</p>
+      <hr class="sep">
+      <h3>What happens if I cancel?</h3>
+      <p class="muted">Your watchlists stay readable for 30 days and exports remain available. Delivery stops at the end of the billing period.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

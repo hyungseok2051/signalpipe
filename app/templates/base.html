@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.app_name }} - buying intent signals from official public data{% endblock %}</title>
+  <meta name="description" content="{% block description %}SignalPipe turns official public data - SEC EDGAR filings, federal awards, GitHub events, GDELT news and the Federal Register - into scored B2B buying signals with a Why-Now brief.{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ settings.base_url }}{{ request.url.path }}{% endblock %}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ settings.app_name }}">
+  <meta property="og:title" content="{% block og_title %}{{ settings.app_name }} - buying intent signals from official public data{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Scored buying-intent signals from SEC EDGAR, USAspending, GitHub, GDELT and the Federal Register - delivered to Slack every morning.{% endblock %}">
+  <meta property="og:url" content="{{ settings.base_url }}{{ request.url.path }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="index,follow">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2357e2b0'/><text x='50' y='70' font-size='58' text-anchor='middle' font-family='sans-serif' font-weight='bold' fill='%23041a12'>S</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "{{ settings.app_name }}",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "description": "B2B buying-intent signals generated exclusively from official public APIs: SEC EDGAR, USAspending.gov, GitHub public events, GDELT and the Federal Register.",
+    "offers": [
+      {"@type": "Offer", "name": "Launch", "price": "59", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Growth", "price": "149", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Scale", "price": "399", "priceCurrency": "USD"}
+    ]
+  }
+  </script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="/"><span class="mark">S</span>SignalPipe</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/dashboard"{% if page == 'dashboard' %} style="color:var(--text)"{% endif %}>Dashboard</a>
+      <a href="/free/sec-8k-tracker">SEC 8-K Tracker</a>
+      <a href="/free/federal-award-alerts">Federal Awards</a>
+      <a href="/sources">Data sources</a>
+      <a href="/pricing">Pricing</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle color theme"><span data-theme-icon>☀</span></button>
+      <a class="btn btn-ghost btn-sm" href="/dashboard">Open app</a>
+      <a class="btn btn-primary btn-sm" href="/pricing">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/" style="margin-bottom:10px"><span class="mark">S</span>SignalPipe</a>
+        <p style="max-width:320px;margin:8px 0 0">Buying-intent signals built only on official, documented public APIs. No scraping, no scraped contact data, no legal ambiguity.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="/dashboard">Signal dashboard</a>
+        <a href="/watchlist">ICP watchlist</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/api/docs">API docs</a>
+      </div>
+      <div>
+        <h4>Free tools</h4>
+        <a href="/free/sec-8k-tracker">SEC 8-K Tracker</a>
+        <a href="/free/federal-award-alerts">Federal Award Alerts</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+      <div>
+        <h4>Data</h4>
+        <a href="/sources">Sources &amp; provenance</a>
+        <a href="/api/sources">Source API</a>
+        <a href="/api/health">Status</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; {{ year }} {{ settings.app_name }}. Data belongs to its publishers: SEC, USAspending.gov, GitHub, GDELT, Federal Register.</span>
+      <span>Built for teams that would rather act on a filing than a cold list.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

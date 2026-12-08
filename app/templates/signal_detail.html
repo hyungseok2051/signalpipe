@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ signal.company_name_raw or 'Signal' }} · {{ signal_labels.get(signal.signal_type, signal.signal_type) }} - {{ settings.app_name }}{% endblock %}
+{% block description %}{{ signal.title | short(150) }}{% endblock %}
+{% block content %}
+<div class="wrap" style="padding: 26px 0 60px">
+  <p class="small faint"><a href="/dashboard">← Back to feed</a></p>
+
+  <div class="page-head" style="margin-top:8px">
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h1 style="margin:0">{{ signal.company_name_raw or 'Untracked account' }}</h1>
+        <span class="score-chip {% if signal.grade in ['A+','A'] %}a{% elif signal.grade == 'B' %}b{% elif signal.grade == 'C' %}c{% else %}d{% endif %}" style="font-size:15px">
+          {{ signal.grade }} · {{ '%.0f' % signal.score }}/100
+        </span>
+      </div>
+      <p style="margin-top:8px">
+        <span class="tag tag-accent">{{ signal_labels.get(signal.signal_type, signal.signal_type) }}</span>
+        <span class="tag">{{ source_labels.get(signal.source, signal.source) }}</span>
+        <span class="tag">{{ signal.published_at | time_ago }}</span>
+        {% if signal.value_usd %}<span class="tag mono">{{ signal.value_usd | money }}</span>{% endif %}
+        {% if signal.company and signal.company.ticker %}<span class="tag">{{ signal.company.ticker }}</span>{% endif %}
+      </p>
+    </div>
+    <div class="cta-row">
+      {% if signal.url %}<a class="btn btn-ghost btn-sm" href="{{ signal.url }}" target="_blank" rel="noopener">Open source record ↗</a>{% endif %}
+      <a class="btn btn-primary btn-sm" href="/api/signals/{{ signal.id }}">JSON</a>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h3>{{ signal.title }}</h3></div>
+        <div class="panel-body">
+          <div class="brief" id="brief-body">
+            {{ signal.why_now | brief_html }}
+          </div>
+          <div style="display:flex;gap:8px;margin-top:18px">
+            <button class="btn btn-ghost btn-sm" data-copy="#brief-body">Copy brief</button>
+            {% if signal.url %}<a class="btn btn-ghost btn-sm" href="{{ signal.url }}" target="_blank" rel="noopener">Original record</a>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>Raw summary from the source</h3><span class="tag">{{ signal.source }}</span></div>
+        <div class="panel-body">
+          <p class="muted small" style="margin:0">{{ signal.summary or 'No summary returned by the source.' }}</p>
+        </div>
+      </div>
+
+      {% if related %}
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>Other signals on this account</h3></div>
+        <div class="panel-body" style="padding:0">
+          <table class="data">
+            <tbody>
+              {% for r in related %}
+              <tr>
+                <td style="width:70px"><span class="score-chip {% if r.grade in ['A+','A'] %}a{% elif r.grade == 'B' %}b{% elif r.grade == 'C' %}c{% else %}d{% endif %}">{{ '%.0f' % r.score }}</span></td>
+                <td><a href="/signals/{{ r.id }}">{{ r.title | short(110) }}</a><div class="cell-sub">{{ signal_labels.get(r.signal_type, r.signal_type) }} · {{ r.published_at | time_ago }}</div></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <aside>
+      <div class="panel">
+        <div class="panel-head"><h3>Score breakdown</h3><span class="tag">{{ '%.1f' % signal.score }}</span></div>
+        <div class="panel-body">
+          {% set bd = signal.score_breakdown or {} %}
+          <div class="breakdown">
+            <div class="bd-row"><span class="faint">Strength</span><div class="bd-bar"><span style="width: {{ (bd.get('strength', 0) * 100) | round(0) }}%"></span></div><span class="mono right">{{ '%.2f' % bd.get('strength', 0) }}</span></div>
+            <div class="bd-row"><span class="faint">Recency</span><div class="bd-bar"><span style="width: {{ (bd.get('recency', 0) * 100) | round(0) }}%"></span></div><span class="mono right">{{ '%.2f' % bd.get('recency', 0) }}</span></div>
+            <div class="bd-row"><span class="faint">ICP fit</span><div class="bd-bar"><span style="width: {{ (bd.get('fit', 0) * 100) | round(0) }}%"></span></div><span class="mono right">{{ '%.2f' % bd.get('fit', 0) }}</span></div>
+            <div class="bd-row"><span class="faint">Corroboration</span><div class="bd-bar"><span style="width: {{ (bd.get('corroboration', 0) * 100) | round(0) }}%"></span></div><span class="mono right">{{ '%.2f' % bd.get('corroboration', 0) }}</span></div>
+            <div class="bd-row"><span class="faint">Deal value</span><div class="bd-bar"><span style="width: {{ (bd.get('value', 0) * 100) | round(0) }}%"></span></div><span class="mono right">{{ '%.2f' % bd.get('value', 0) }}</span></div>
+          </div>
+          <hr class="sep">
+          <p class="small faint" style="margin:0">Weights: strength 32% · recency 22% · ICP fit 20% · corroboration 14% · value 12%.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head"><h3>Facts</h3></div>
+        <div class="panel-body">
+          <dl class="kv">
+            <dt>Source</dt><dd>{{ source_labels.get(signal.source, signal.source) }}</dd>
+            <dt>Source id</dt><dd class="mono small">{{ signal.source_id }}</dd>
+            {% if signal.company and signal.company.cik %}<dt>CIK</dt><dd class="mono">{{ signal.company.cik }}</dd>{% endif %}
+            {% if signal.industry %}<dt>Industry</dt><dd>{{ signal.industry }}</dd>{% endif %}
+            {% for key in ['form','agency','award_id','award_amount','items','keyword','document_type'] %}
+              {% if signal.facts and signal.facts.get(key) %}
+              <dt>{{ key }}</dt><dd class="small">{% if key == 'award_amount' %}{{ signal.facts.get(key) | money }}{% else %}{{ signal.facts.get(key) }}{% endif %}</dd>
+              {% endif %}
+            {% endfor %}
+            <dt>First seen</dt><dd class="small">{{ signal.first_seen_at | time_ago }}</dd>
+            <dt>Delivered</dt><dd class="small">{{ 'yes' if signal.delivered else 'no' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

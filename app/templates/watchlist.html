@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}ICP watchlist - {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="wrap" style="padding: 30px 0 60px">
+  <div class="page-head">
+    <div>
+      <h1>ICP watchlist</h1>
+      <p>Accounts you are actively selling to. Every signal on them is scored against your ICP and flagged in the feed.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/dashboard">Back to feed</a>
+  </div>
+
+  <div class="card" style="margin-bottom:22px">
+    <form method="post" action="/watchlist/add" class="filter-inline">
+      <div class="field" style="flex:2">
+        <label for="company">Company name</label>
+        <input id="company" name="company" type="text" placeholder="Microsoft Corporation" required style="width:100%">
+      </div>
+      <div class="field" style="width:110px">
+        <label for="ticker">Ticker (opt.)</label>
+        <input id="ticker" name="ticker" type="text" placeholder="MSFT" style="width:100%">
+      </div>
+      <div class="field" style="flex:1">
+        <label for="note">Note</label>
+        <input id="note" name="note" type="text" placeholder="Pilot in Q1" style="width:100%">
+      </div>
+      <div class="field" style="width:110px">
+        <label for="min_score">Min score</label>
+        <input id="min_score" name="min_score" type="number" value="0" min="0" max="100" style="width:100%">
+      </div>
+      <button class="btn btn-primary" type="submit">Add</button>
+    </form>
+  </div>
+
+  {% if rows %}
+  <div class="panel">
+    <div class="panel-body" style="padding:0;overflow-x:auto">
+      <table class="data">
+        <thead><tr><th>Company</th><th>Top signals (30d)</th><th class="right">Top score</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <div class="cell-company">{{ row.item.company.name }}</div>
+              <div class="cell-sub">
+                {% if row.item.company.ticker %}{{ row.item.company.ticker }} · {% endif %}
+                {{ row.item.company.industry or 'industry n/a' }}
+                {% if row.item.note %} · {{ row.item.note }}{% endif %}
+              </div>
+            </td>
+            <td>
+              {% for s in row.signals %}
+              <div class="small"><a href="/signals/{{ s.id }}">{{ s.title | short(90) }}</a>
+                <span class="faint mono">{{ '%.0f' % s.score }}</span>
+              </div>
+              {% else %}
+              <span class="small faint">No signals yet</span>
+              {% endfor %}
+            </td>
+            <td class="right num">{{ row.signals[0].score | int if row.signals else '-' }}</td>
+            <td class="right">
+              <form method="post" action="/watchlist/{{ row.item.id }}/delete" onsubmit="return confirm('Remove this company?')">
+                <button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="panel"><div class="empty">
+    <h3>No companies on the list yet</h3>
+    <p>Add the accounts you are hunting. Use the exact legal name or the ticker - the resolver handles the rest.</p>
+  </div></div>
+  {% endif %}
+</div>
+{% endblock %}

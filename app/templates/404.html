@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page not found - {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="wrap" style="padding:90px 0">
+  <div class="empty">
+    <h1 style="font-size:52px;margin:0">404</h1>
+    <h3>That page is not in the index</h3>
+    <p>The signal feed is where everything lives.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn btn-primary" href="/dashboard">Open the dashboard</a>
+      <a class="btn btn-ghost" href="/">Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

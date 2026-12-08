@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Federal Award Alerts - new federal contracts over $1M, live{% endblock %}
+{% block description %}Free live feed of new federal contract awards from USAspending.gov. Filter by agency, keyword and value. See the recipient, agency and amount, updated on request, no signup.{% endblock %}
+{% block canonical %}{{ settings.base_url }}/free/federal-award-alerts{% endblock %}
+{% block content %}
+<section class="tool-hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>Free tool · live USAspending.gov data</span>
+    <h1>Federal Award Alerts</h1>
+    <p class="lede" style="max-width:720px">A new federal contract is a public, dated, dollar-quantified buying signal: the recipient has to staff it, document it and report on it. This feed lists new awards above $1M from the official USAspending.gov API.</p>
+
+    <form class="tool-form" method="get" action="/free/federal-award-alerts">
+      <div class="field">
+        <label for="keyword">Keyword (award description)</label>
+        <input id="keyword" name="keyword" type="search" value="{{ keyword }}" placeholder="software, cybersecurity, logistics…" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="agency">Agency</label>
+        <select id="agency" name="agency">
+          {% for a in agencies %}<option value="{{ a }}" {% if agency == a %}selected{% endif %}>{{ a or 'All agencies' }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="days">Window</label>
+        <select id="days" name="days">
+          {% for d in [7, 30, 90] %}<option value="{{ d }}" {% if days == d %}selected{% endif %}>{{ d }} days</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="min_amount">Min value</label>
+        <select id="min_amount" name="min_amount">
+          {% for v, label in [(0, 'Any'), (1000000, '$1M+'), (10000000, '$10M+'), (100000000, '$100M+')] %}
+          <option value="{{ v }}" {% if min_amount | int == v %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit" style="grid-column: 1 / -1; width: fit-content">Search awards</button>
+    </form>
+
+    <div class="tool-meta">
+      <span>{{ rows | length }} new awards</span>
+      {% if window %}<span>{{ window.start }} → {{ window.end }}</span>{% endif %}
+      <span>Total value {{ total_value | money }}</span>
+      <span>{{ elapsed_ms }} ms{% if cached %} · cached{% endif %}</span>
+      <span>Source: <a href="https://www.usaspending.gov/search" target="_blank" rel="noopener">usaspending.gov</a></span>
+    </div>
+
+    {% if error %}
+    <div class="notice error">{{ error }}</div>
+    {% elif rows %}
+    <div class="panel">
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table class="data">
+          <thead><tr><th>Recipient</th><th>Agency</th><th class="right">Value</th><th class="nowrap">Start</th><th>Award</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td>
+                <div class="cell-company">{{ r.recipient }}</div>
+                <div class="cell-sub">{{ r.description | short(80) if r.description else 'no description' }}</div>
+              </td>
+              <td class="small">
+                {{ r.sub_agency or r.agency }}
+                <div class="cell-sub">{{ r.agency }}</div>
+              </td>
+              <td class="right num nowrap">{{ r.amount | money }}</td>
+              <td class="nowrap small muted">{{ r.start }}</td>
+              <td class="small"><a href="{{ r.url }}" target="_blank" rel="noopener" class="mono">{{ r.award_id }} ↗</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="notice">No new awards matched those filters. Widen the window to 90 days, drop the keyword, or lower the minimum value.</div>
+    {% endif %}
+
+    <div class="cta-band" style="margin-top:26px">
+      <div>
+        <h2 style="margin:0 0 6px;font-size:20px">Turn award announcements into first calls</h2>
+        <p class="muted small" style="margin:0">SignalPipe resolves the recipient to a company, scores the award against your ICP and writes a Why-Now brief that references the agency and the period of performance. $59/mo.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/pricing">Start with Launch</a>
+        <a class="btn btn-ghost" href="/free/sec-8k-tracker">SEC 8-K tracker</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>What this query actually does</h2></div>
+    <div class="card">
+      <p class="muted">It posts to <code class="mono">api.usaspending.gov/api/v2/search/spending_by_award/</code> with <code class="mono">date_type=new_awards_only</code>, contract award types A-D, the value floor you picked, and an optional description keyword or toptier agency. Results are sorted by award amount, maximum 25 rows, and cached for five minutes so the public API is never hammered.</p>
+      <p class="muted small">Award amounts are the federal obligation figure, not revenue. Multi-year contracts show the total potential value, which is why the period-of-performance dates matter as much as the dollar figure.</p>
+      <p class="muted small">Want these filtered to companies you actually sell to? The paid feed adds entity resolution, dedupe against other sources, a 0-100 intent score and Slack delivery.</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Federal Award Alerts",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "isAccessibleForFree": true,
+  "description": "Free live feed of new federal contract awards over $1M from USAspending.gov, filterable by agency, keyword and value.",
+  "url": "{{ settings.base_url }}/free/federal-award-alerts"
+}
+</script>
+{% endblock %}

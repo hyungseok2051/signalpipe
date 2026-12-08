@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}SEC 8-K Tracker - search every material event filing by keyword{% endblock %}
+{% block description %}Free live SEC EDGAR tracker: search 8-K, S-1, 10-K and 10-Q filings by keyword, see the company, item codes and filing date. No signup, official EDGAR full-text search.{% endblock %}
+{% block canonical %}{{ settings.base_url }}/free/sec-8k-tracker{% endblock %}
+{% block content %}
+<section class="tool-hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>Free tool · live SEC EDGAR data</span>
+    <h1>SEC 8-K Tracker</h1>
+    <p class="lede" style="max-width:720px">Every material event a US public company discloses has to be filed with the SEC - and EDGAR's full-text search lets anyone read it. Search a keyword, pick a form type, and see which companies disclosed it this month.</p>
+
+    <form class="tool-form" method="get" action="/free/sec-8k-tracker">
+      <div class="field">
+        <label for="keyword">Keyword</label>
+        <input id="keyword" name="keyword" type="search" value="{{ keyword }}" placeholder="artificial intelligence, acquisition, restructuring…" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="form">Form type</label>
+        <select id="form" name="form">
+          {% for f in forms %}<option value="{{ f }}" {% if form == f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="days">Window</label>
+        <select id="days" name="days">
+          {% for d in [7, 30, 90] %}<option value="{{ d }}" {% if days == d %}selected{% endif %}>{{ d }} days</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Search EDGAR</button>
+    </form>
+
+    <div class="tool-meta">
+      <span>Query: <strong>"{{ keyword }}"</strong> in {{ form }}</span>
+      <span>Window: {{ days }} days</span>
+      <span>{{ rows | length }} filings</span>
+      <span>{{ elapsed_ms }} ms{% if cached %} · cached{% endif %}</span>
+      <span>Source: <a href="https://efts.sec.gov/LATEST/" target="_blank" rel="noopener">efts.sec.gov</a></span>
+    </div>
+
+    {% if error %}
+    <div class="notice error">{{ error }}</div>
+    {% elif rows %}
+    <div class="panel">
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table class="data">
+          <thead><tr><th class="nowrap">Filed</th><th>Company</th><th>Form / items</th><th>Filing</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+            <tr>
+              <td class="nowrap small muted">{{ r.date.strftime('%Y-%m-%d') }}</td>
+              <td>
+                <div class="cell-company">{{ r.company }}</div>
+                <div class="cell-sub">{% if r.ticker %}{{ r.ticker }} · {% endif %}{{ signal_labels.get(r.type, r.type) }}</div>
+              </td>
+              <td class="small">
+                <span class="tag">{{ r.form }}</span>
+                {% for item in r["items"][:2] %}<div class="faint" style="margin-top:4px">{{ item }}</div>{% endfor %}
+              </td>
+              <td class="cell-title">
+                <a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title | short(110) }} ↗</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="notice">No filings matched "{{ keyword }}" in {{ form }} over the last {{ days }} days. Try a broader keyword (for example just one word) or a 90-day window.</div>
+    {% endif %}
+
+    <div class="cta-band" style="margin-top:26px">
+      <div>
+        <h2 style="margin:0 0 6px;font-size:20px">Get only the filings that mean a deal</h2>
+        <p class="muted small" style="margin:0">SignalPipe scores 8-K items (2.01 acquisitions, 1.01 material agreements, 5.02 exec changes) against your ICP and writes the outreach brief. $59/mo, Slack delivery.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/pricing">Put this in Slack</a>
+        <a class="btn btn-ghost" href="/free/federal-award-alerts">Federal awards tool</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>How this tracker works</h2></div>
+    <div class="card">
+      <p class="muted">It calls <code class="mono">efts.sec.gov/LATEST/search-index</code>, the same full-text index that powers EDGAR search, with your keyword as a quoted phrase, the form types you picked, and a date range. One request per search, deduplicated by accession number, and the table prefers the primary document over exhibits.</p>
+      <p class="muted">Which 8-K items matter for selling:</p>
+      <ul class="muted small">
+        <li><strong>Item 2.01</strong> - completed an acquisition: integration services, tooling consolidation, data migration.</li>
+        <li><strong>Item 1.01</strong> - entered a material agreement: process, workflow and delivery work follows.</li>
+        <li><strong>Item 5.02</strong> - executive change: a 90-day vendor and roadmap review usually follows.</li>
+        <li><strong>Item 2.05</strong> - exit or disposal costs: restructuring, automation, do-more-with-less.</li>
+      </ul>
+      <p class="muted small">Every row links to the filing index on sec.gov so you can read the source. We never republish the filing body.</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SEC 8-K Tracker",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "isAccessibleForFree": true,
+  "description": "Free live search of SEC EDGAR 8-K, S-1, 10-K and 10-Q filings by keyword, with company, item codes and filing dates.",
+  "url": "{{ settings.base_url }}/free/sec-8k-tracker"
+}
+</script>
+{% endblock %}

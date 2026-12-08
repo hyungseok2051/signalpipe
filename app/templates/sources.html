@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Data sources &amp; provenance - SignalPipe{% endblock %}
+{% block description %}Every SignalPipe signal comes from a documented public API: SEC EDGAR full-text search, USAspending.gov, GitHub public events, GDELT DOC 2.0 and the Federal Register. No scraping.{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap narrow">
+    <span class="eyebrow"><span class="dot"></span>Provenance</span>
+    <h1 style="font-size:clamp(28px,3.4vw,40px)">Official APIs only - here is exactly what we call</h1>
+    <p class="lede">SignalPipe's legal position is simple: we read the same public records anyone can read, through the interfaces their publishers built for machines. No scraping, no headless browsers, no login bypass, no personal data.</p>
+
+    <div class="panel" style="margin-top:26px">
+      <div class="panel-head"><h3>The five live connectors</h3><span class="tag">5 sources</span></div>
+      <div class="panel-body" style="padding:0">
+        <table class="data">
+          <thead><tr><th>Source</th><th>What we read</th><th>Signal types</th><th>Docs</th></tr></thead>
+          <tbody>
+            {% for c in connectors %}
+            <tr>
+              <td class="cell-company">{{ c.label }}</td>
+              <td class="cell-title">{{ c.what }}</td>
+              <td class="small muted">
+                {% if c.id == 'sec_edgar' %}M&amp;A, IPO, material agreement, exec change, earnings{% endif %}
+                {% if c.id == 'usaspending' %}Federal contract awards{% endif %}
+                {% if c.id == 'github' %}Releases, engineering momentum{% endif %}
+                {% if c.id == 'gdelt' %}Funding, expansion, layoffs, partnership{% endif %}
+                {% if c.id == 'federal_register' %}Regulatory action{% endif %}
+              </td>
+              <td><a class="small" href="{{ c.docs }}" rel="noopener nofollow" target="_blank">API docs ↗</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 style="margin-top:40px;font-size:22px">Operating rules we hold ourselves to</h2>
+    <ul class="list-plain">
+      <li><strong>Identifiable User-Agent.</strong> The SEC requires a descriptive agent with contact info; we send <code class="mono">{{ settings.sec_user_agent }}</code> on every EDGAR call.</li>
+      <li><strong>Respect the published rate limits.</strong> EDGAR stays at 5 requests/second, GDELT at one request every 6 seconds, GitHub is capped per run.</li>
+      <li><strong>Bounded requests.</strong> Every call has a 10 second timeout, three retries with exponential backoff, and honours <code class="mono">Retry-After</code>.</li>
+      <li><strong>Attribution.</strong> Every signal links to the original filing, award, release, article or rule.</li>
+      <li><strong>No personal data.</strong> Companies and public officials only. No consumer profiles, no scraped emails, no contact enrichment.</li>
+      <li><strong>Graceful failure.</strong> If a source is down or throttled, the run is marked <em>partial</em> in the run log and the other sources still deliver.</li>
+    </ul>
+
+    <div class="card" style="margin-top:26px">
+      <h3 style="margin-top:0">Machine-readable provenance</h3>
+      <p class="muted small">Every connector is listed at <a href="/api/sources"><code class="mono">/api/sources</code></a>, and each signal carries its raw payload under <code class="mono">facts</code> and <code class="mono">raw</code> in <a href="/api/signals"><code class="mono">/api/signals</code></a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
