@@ -129,7 +129,16 @@ class Pipeline:
             report.fetched += len(raw_signals)
             accepted = 0
             for raw in raw_signals:
-                signal = self.ingest_signal(raw)
+                # One malformed record must not abort the whole pass: keep every
+                # accepted signal and let the rest land in report.errors.
+                try:
+                    with self.session.begin_nested():
+                        signal = self.ingest_signal(raw)
+                except Exception as exc:  # noqa: BLE001 - isolate the bad record
+                    message = f"{label} item {raw.source_id}: {exc}"
+                    report.errors.append(message)
+                    log.warning("signal failed: %s", message)
+                    continue
                 if signal is not None:
                     accepted += 1
                     new_signals.append(signal)
