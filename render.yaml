@@ -28,11 +28,16 @@ services:
       # SEC EDGAR requires an identifiable contact in the User-Agent.
       - key: SIGNALPIPE_SEC_USER_AGENT
         value: SignalPipe/1.0 (hyungseok2051@users.noreply.github.com)
-      # Rebuild the demo data on a cold start.
+      # Rebuild the demo data on a cold start and keep the internal collector
+      # running while the process lives (Render Free has no cron job).
       - key: SIGNALPIPE_AUTO_INGEST
         value: "1"
       - key: SIGNALPIPE_AUTO_INGEST_DAYS
         value: "7"
+      - key: SIGNALPIPE_COLLECTOR
+        value: "1"
+      - key: SIGNALPIPE_COLLECTOR_INTERVAL_MINUTES
+        value: "60"
       # Polar.sh checkout links (Fluorite Dev org).
       - key: SIGNALPIPE_POLAR_LAUNCH_URL
         value: https://buy.polar.sh/polar_cl_tKet187faabghkZnENPihbFnnXKf4OVSPrMO72dmbcA

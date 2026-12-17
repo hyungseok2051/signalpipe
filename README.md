@@ -18,7 +18,7 @@
 | 스코어링 | 0~100점 5요인(신호 강도 32% · 최신성 22% · ICP 적합 20% · 교차검증 14% · 금액 12%) | 동작 |
 | 브리프 | 규칙 기반 "Why Now" (무슨 일 · 왜 지금 · 제안 앵글 · 오프닝 한 줄) + BYO-LLM 프롬프트 | 동작 |
 | 전달 | Slack Incoming Webhook 다이제스트, HMAC-SHA256 서명 제너릭 웹훅, JSON/CSV 내보내기 | 동작(모의 서버로 테스트) |
-| 자동화 | `run_signals.py ingest` 1회 실행 / `loop` 상시 워커 / Render cron | 동작 |
+| 자동화 | `run_signals.py ingest` 1회 실행 / `loop` 상시 워커 / Render cron / **웹 프로세스 내부 수집기(collector)** | 동작 |
 | 웹 | 랜딩 · 가격 · 소스 출처 · 대시보드(필터·정렬·페이지) · 신호 상세 · ICP 워치리스트 · 다크/라이트 | 동작 |
 | 무료 SEO 도구 | `/free/sec-8k-tracker` (실시간 EDGAR 검색), `/free/federal-award-alerts` (실시간 수주 피드) | 라이브 확인 |
 | 테스트 | 오프라인 219 통과 / 7 스킵, 라이브 6 통과 / 1 스킵 | `pytest` |
@@ -98,6 +98,16 @@ python run_signals.py ingest --sources sec_edgar,usaspending,github,federal_regi
 | `stats` | DB 요약 |
 | `serve [--port 8000]` | 웹 실행 |
 
+### 내부 수집기 (collector)
+
+Render Free에는 cron이 없고 디스크도 휘발성이므로, 웹 프로세스가 직접 수집 주기를 돌립니다(`app/collector.py`).
+
+- 기동 시 신호가 0건이거나 마지막 성공 실행이 `SIGNALPIPE_COLLECTOR_INTERVAL_MINUTES`(기본 60분)보다 오래됐으면 바로 1회 수집
+- 이후 같은 간격으로 계속 수집(인스턴스가 잠들면 깨어날 때 다시 1회)
+- 성공·부분·실패 **모든 실행이 `run_log` 행으로 남습니다**. 실패는 별도 트랜잭션으로 기록되므로 롤백과 함께 사라지지 않습니다.
+- 상태 확인: `GET /api/health`의 `collector` 블록(`last_status`, `last_new_signals`, `last_errors`, `next_run_at`)과 `last_run_errors`
+- 끄려면 `SIGNALPIPE_COLLECTOR=0`
+
 ---
 
 ## 5. 스코어 산식
@@ -150,6 +160,7 @@ pytest -m live --run-live -s             # 실제 공개 API 호출(6 통과, 1 
 2. **Polar.sh**: 체크아웃 URL 3개가 플레이스홀더입니다. 실제 상품 링크로 교체해야 결제가 됩니다.
 3. **인증 없음**: MVP라 대시보드가 공개입니다. 유료 전환 시 `SIGNALPIPE_DASHBOARD_TOKEN` 게이트 또는 Polar 고객 포털 연동이 필요합니다.
 4. **SQLite 기본값**: 단일 인스턴스·cron 1개면 충분. Render 배포 시 `SIGNALPIPE_DATABASE_URL`을 Postgres로 지정하세요.
-5. **미국 데이터 중심**: ICP·키워드만 바꾸면 한국 공공데이터 API로도 확장 가능하지만, 이번 MVP 범위에는 없습니다.
+5. **무료 티어 데이터 수명**: 디스크가 휘발성이라 재시작하면 DB가 비워집니다. 내부 수집기가 재시작 직후 다시 채우며, `/api/health`의 `signals_total`로 확인합니다.
+6. **미국 데이터 중심**: ICP·키워드만 바꾸면 한국 공공데이터 API로도 확장 가능하지만, 이번 MVP 범위에는 없습니다.
 
 배포는 [DEPLOY_SIGNALPIPE_KO.md](DEPLOY_SIGNALPIPE_KO.md), 검증 기록은 [LIVE_SMOKE_RESULTS.md](LIVE_SMOKE_RESULTS.md)를 보세요.
