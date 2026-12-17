@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -511,6 +512,24 @@ def free_award_alerts(
 def robots() -> HTMLResponse:
     body = "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: " + settings.base_url + "/sitemap.xml\n"
     return HTMLResponse(body, media_type="text/plain")
+
+
+@router.get("/ads.txt", response_class=HTMLResponse)
+def ads_txt() -> HTMLResponse:
+    """Serve ads.txt so crawlers get a 200 instead of a 404.
+
+    SignalPipe sells no advertising, so the file lists no authorised seller.
+    Set SIGNALPIPE_ADSENSE_PUB_ID (pub-...) if an AdSense account is approved
+    later and the Google line is added automatically.
+    """
+    publisher = (os.getenv("SIGNALPIPE_ADSENSE_PUB_ID") or "").strip()
+    lines = [
+        "# ads.txt - SignalPipe",
+        "# No advertising system or reseller is authorised to sell SignalPipe inventory.",
+    ]
+    if publisher:
+        lines.append(f"google.com, {publisher}, DIRECT, f08c47fec0942fa0")
+    return HTMLResponse("\n".join(lines) + "\n", media_type="text/plain")
 
 
 @router.get("/sitemap.xml", response_class=HTMLResponse)

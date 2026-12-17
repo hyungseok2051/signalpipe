@@ -272,6 +272,12 @@ def export(
 def health(session: Session = Depends(get_session)) -> dict[str, Any]:
     total = session.scalar(select(func.count(Signal.id))) or 0
     last_run = session.scalars(select(RunLog).order_by(RunLog.started_at.desc()).limit(1)).first()
+    try:
+        from ..collector import collector_state
+
+        collector = collector_state()
+    except Exception as exc:  # noqa: BLE001 - health must answer even if the collector broke
+        collector = {"enabled": False, "error": str(exc)}
     return {
         "status": "ok",
         "app": settings.app_name,
@@ -279,10 +285,13 @@ def health(session: Session = Depends(get_session)) -> dict[str, Any]:
         "signals_total": total,
         "last_run_at": last_run.started_at.isoformat() if last_run else None,
         "last_run_status": last_run.status if last_run else None,
+        "last_run_errors": (last_run.errors or [])[:5] if last_run else [],
+        "collector": collector,
         "delivery_channels": {
             "slack": bool(settings.slack_webhook_url),
             "webhook": bool(settings.generic_webhook_url),
         },
+
     }
 
 
